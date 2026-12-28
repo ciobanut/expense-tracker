@@ -21,7 +21,7 @@ services:
     environment:
       DATABASE_URL: mysql+pymysql://${MARIADB_USER}:${MARIADB_PASSWORD}@db:3306/${MARIADB_DATABASE}
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BACKEND_PORT:-8471}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -33,7 +33,7 @@ services:
         # Baked into Next.js rewrites at build time; the browser only talks to the frontend.
         BACKEND_URL: http://backend:8000
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT:-3471}:3000"
     depends_on:
       - backend
 

@@ -21,7 +21,7 @@ DATABASE_URL=... .venv/bin/uvicorn app.main:app --reload   # Swagger at /docs
 ## Full stack and frontend commands
 
 ```bash
-cp .env.example .env && docker compose up --build    # app :3000, Swagger :8000/docs
+cp .env.example .env && docker compose up --build    # app :3471, Swagger :8471/docs
 docker compose run --rm backend pytest               # tests in the container (SQLite)
 docker compose run --rm backend sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" pytest'  # on MariaDB
 cd frontend && npm run dev                           # needs backend on localhost:8000 (or BACKEND_URL)

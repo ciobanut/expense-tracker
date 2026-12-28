@@ -17,13 +17,13 @@ docker compose up --build
 
 | What | URL |
 |---|---|
-| App | http://localhost:3000 |
-| Swagger UI | http://localhost:8000/docs |
-| OpenAPI schema | http://localhost:8000/openapi.json |
+| App | http://localhost:3471 |
+| Swagger UI | http://localhost:8471/docs |
+| OpenAPI schema | http://localhost:8471/openapi.json |
 
 On startup the backend waits for the database healthcheck, runs `alembic upgrade head`, loads the seed data (only into an empty database) and starts the API. Data lives in the `db_data` volume and survives `docker compose down`; use `docker compose down -v` to start from scratch.
 
-If ports 3000 or 8000 are taken, change `FRONTEND_PORT` / `BACKEND_PORT` in `.env`.
+If ports 3471 or 8471 are taken, change `FRONTEND_PORT` / `BACKEND_PORT` in `.env`.
 
 ## Tests
 
