@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Trash2Icon } from "lucide-react";
-import { toast } from "sonner";
-
+import { DeleteExpenseDialog } from "@/components/delete-expense-dialog";
 import { ExpenseForm } from "@/components/expense-form";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,9 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatUsd } from "@/lib/utils";
 import { type Account, type Expense, api, errorMessage } from "@/lib/api";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 type ExpensesResult = { accountId: number; version: number; data?: Expense[]; error?: string };
 
@@ -24,7 +22,8 @@ export function ExpenseTracker() {
   // Bumped after every add/delete to re-fetch the list.
   const [version, setVersion] = useState(0);
   const [expensesResult, setExpensesResult] = useState<ExpensesResult | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [toDelete, setToDelete] = useState<Expense | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const accounts = accountsResult.data;
   const accountId = selectedId ?? accounts?.[0]?.id ?? null;
@@ -57,20 +56,6 @@ export function ExpenseTracker() {
   // Results for another account are never shown: switching accounts shows the skeleton.
   const current = expensesResult?.accountId === accountId ? expensesResult : null;
   const refreshing = current !== null && current.version !== version;
-
-  async function handleDelete(expense: Expense) {
-    if (accountId === null) return;
-    setDeletingId(expense.id);
-    try {
-      await api.deleteExpense(accountId, expense.id);
-      toast.success("Expense deleted");
-      setVersion((v) => v + 1);
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setDeletingId(null);
-    }
-  }
 
   function retryExpenses() {
     setExpensesResult(null);
@@ -166,7 +151,7 @@ export function ExpenseTracker() {
                           <TableCell className="tabular-nums">{expense.date}</TableCell>
                           <TableCell className="font-medium">{expense.vendor}</TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {usd.format(Number(expense.amount))}
+                            {formatUsd(expense.amount)}
                           </TableCell>
                           <TableCell className="max-w-64 truncate text-muted-foreground">
                             {expense.note ?? "—"}
@@ -176,8 +161,10 @@ export function ExpenseTracker() {
                               variant="ghost"
                               size="icon-sm"
                               aria-label={`Delete ${expense.vendor} expense from ${expense.date}`}
-                              disabled={deletingId === expense.id}
-                              onClick={() => handleDelete(expense)}
+                              onClick={() => {
+                                setToDelete(expense);
+                                setConfirmOpen(true);
+                              }}
                             >
                               <Trash2Icon />
                             </Button>
@@ -190,6 +177,14 @@ export function ExpenseTracker() {
               )}
             </CardContent>
           </Card>
+
+          <DeleteExpenseDialog
+            accountId={accountId}
+            expense={toDelete}
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            onDeleted={() => setVersion((v) => v + 1)}
+          />
         </>
       )}
     </div>
