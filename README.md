@@ -49,6 +49,13 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pytest
 ```
 
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and on pull requests:
+
+- **backend:** the pytest suite on Python 3.11 and 3.12, against SQLite and against a MariaDB 11 service container;
+- **frontend:** `npm run typecheck`, `npm run lint` and `npm run build`.
+
 ## API
 
 | Method | Path | Description |

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-All required parts are done (backend, tests, Docker, frontend, README). Optional bonuses (UI editing, CI) not started. The source of truth is the task spec `Тестовое задание Junior Full-Stack Developer.pdf` (in Russian, untracked). Re-read it before making scope decisions.
+All required parts are done (backend, tests, Docker, frontend, README). CI is set up (`.github/workflows/ci.yml`); the optional UI editing bonus is not started. The source of truth is the task spec `Тестовое задание Junior Full-Stack Developer.pdf` (in Russian, untracked). Re-read it before making scope decisions.
 
 ## Backend commands (run from `backend/`)
 
@@ -25,7 +25,7 @@ cp .env.example .env && docker compose up --build    # app :3471, Swagger :8471/
 docker compose run --rm backend pytest               # tests in the container (SQLite)
 docker compose run --rm backend sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" pytest'  # on MariaDB
 cd frontend && npm run dev                           # needs backend on localhost:8000 (or BACKEND_URL)
-cd frontend && npx tsc --noEmit && npm run lint
+cd frontend && npm run typecheck && npm run lint   # typecheck runs next typegen first
 ```
 
 ## Frontend architecture
