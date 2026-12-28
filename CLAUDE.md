@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Backend (API, isolation, tests) done; Docker, frontend and README pending. The source of truth is the task spec `Тестовое задание Junior Full-Stack Developer.pdf` (in Russian, untracked). Re-read it before making scope decisions.
+All required parts are done (backend, tests, Docker, frontend, README). Optional bonuses (UI editing, CI) not started. The source of truth is the task spec `Тестовое задание Junior Full-Stack Developer.pdf` (in Russian, untracked). Re-read it before making scope decisions.
 
 ## Backend commands (run from `backend/`)
 
@@ -17,6 +17,23 @@ DATABASE_URL=... .venv/bin/alembic upgrade head      # also: alembic revision -m
 DATABASE_URL=... .venv/bin/python -m app.seed
 DATABASE_URL=... .venv/bin/uvicorn app.main:app --reload   # Swagger at /docs
 ```
+
+## Full stack and frontend commands
+
+```bash
+cp .env.example .env && docker compose up --build    # app :3000, Swagger :8000/docs
+docker compose run --rm backend pytest               # tests in the container (SQLite)
+docker compose run --rm backend sh -c 'TEST_DATABASE_URL="${DATABASE_URL}_test" pytest'  # on MariaDB
+cd frontend && npm run dev                           # needs backend on localhost:8000 (or BACKEND_URL)
+cd frontend && npx tsc --noEmit && npm run lint
+```
+
+## Frontend architecture
+
+- Next.js 16.5 with breaking changes vs. older versions: read `frontend/node_modules/next/dist/docs/` before using Next APIs (see `frontend/AGENTS.md`). Tailwind v4 is loaded via a Turbopack loader (no PostCSS config).
+- shadcn/ui preset `base-nova` uses **Base UI** (`@base-ui/react`), not Radix; `cn` comes from the `cn` package. Add components with `npx shadcn@latest add <name>`.
+- `lib/api.ts` calls same-origin `/api/*`; `next.config.ts` rewrites it to `BACKEND_URL`, which is read **at build time** (Docker build arg), so changing it needs a rebuild.
+- `components/expense-tracker.tsx` owns all state. A result is tagged with the `accountId` it was fetched for, so data from a previous account is never shown; a `version` counter re-fetches after add/delete.
 
 ## Backend architecture
 
