@@ -124,3 +124,33 @@ def test_seed_is_idempotent(db):
     assert db.scalar(select(func.count()).select_from(Account)) == 2
     assert db.scalar(select(func.count()).select_from(Expense)) == 5
     assert db.get(Expense, 2).amount == Decimal("320.45")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "field", "message"),
+    [
+        ({"vendor": "   "}, "vendor", "Vendor is required."),
+        ({"amount": "-5"}, "amount", "Amount must be greater than 0."),
+        ({"amount": "1.005"}, "amount", "Amount can have at most 2 decimal places."),
+        ({"amount": "abc"}, "amount", "Amount must be a number."),
+        ({"date": "2026-13-01"}, "date", "Date must be a valid date (YYYY-MM-DD)."),
+        ({"note": "x" * 501}, "note", "Note must be at most 500 characters."),
+    ],
+)
+def test_validation_errors_have_friendly_messages(client, overrides, field, message):
+    response = client.post("/api/expenses", json={**PAYLOAD, **overrides}, headers=as_account(1))
+
+    assert response.status_code == 422
+    errors = {e["loc"][-1]: e["msg"] for e in response.json()["detail"]}
+    assert errors == {field: message}
+
+
+def test_missing_fields_are_reported_as_required(client):
+    response = client.post("/api/expenses", json={}, headers=as_account(1))
+
+    assert response.status_code == 422
+    assert {e["loc"][-1]: e["msg"] for e in response.json()["detail"]} == {
+        "date": "Date is required.",
+        "vendor": "Vendor is required.",
+        "amount": "Amount is required.",
+    }
