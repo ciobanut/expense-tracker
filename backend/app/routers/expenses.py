@@ -35,6 +35,7 @@ def create_expense(data: ExpenseIn, db: DbSession, account: CurrentAccount):
     expense = Expense(**data.model_dump(), account_id=account.id)
     db.add(expense)
     db.commit()
+    db.refresh(expense)  # return the stored DECIMAL(12,2) value ("10.00"), not the client's input ("1e1")
     return expense
 
 
@@ -49,6 +50,7 @@ def update_expense(expense_id: int, data: ExpenseIn, db: DbSession, account: Cur
     for field, value in data.model_dump().items():
         setattr(expense, field, value)
     db.commit()
+    db.refresh(expense)
     return expense
 
 

@@ -154,3 +154,16 @@ def test_missing_fields_are_reported_as_required(client):
         "vendor": "Vendor is required.",
         "amount": "Amount is required.",
     }
+
+
+@pytest.mark.parametrize("amount", [10, "12.5", "1e3"])
+def test_create_and_update_return_amount_as_stored(client, amount):
+    # The response must show the saved DECIMAL(12,2) value, not echo the client's input.
+    created = create(client, 1, amount=amount)
+    stored = client.get(f"/api/expenses/{created['id']}", headers=as_account(1)).json()["amount"]
+    assert created["amount"] == stored
+
+    updated = client.put(
+        f"/api/expenses/{created['id']}", json={**PAYLOAD, "amount": amount}, headers=as_account(1)
+    ).json()
+    assert updated["amount"] == stored
