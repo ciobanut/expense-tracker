@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-All required parts are done (backend, tests, Docker, frontend, README). CI is set up (`.github/workflows/ci.yml`); the optional UI editing bonus is not started. The source of truth is the task spec `Тестовое задание Junior Full-Stack Developer.pdf` (in Russian, untracked). Re-read it before making scope decisions.
+All required parts are done (backend, tests, Docker, frontend, README). Both optional bonuses are done: CI (`.github/workflows/ci.yml`) and in-UI editing. The source of truth is the task spec `Тестовое задание Junior Full-Stack Developer.pdf` (in Russian, untracked). Re-read it before making scope decisions.
 
 ## Backend commands (run from `backend/`)
 
@@ -33,7 +33,7 @@ cd frontend && npm run typecheck && npm run lint   # typecheck runs next typegen
 - Next.js 16.5 with breaking changes vs. older versions: read `frontend/node_modules/next/dist/docs/` before using Next APIs (see `frontend/AGENTS.md`). Tailwind v4 is loaded via a Turbopack loader (no PostCSS config).
 - shadcn/ui preset `base-nova` uses **Base UI** (`@base-ui/react`), not Radix; `cn` comes from the `cn` package. Add components with `npx shadcn@latest add <name>`.
 - `lib/api.ts` calls same-origin `/api/*`; `next.config.ts` rewrites it to `BACKEND_URL`, which is read **at build time** (Docker build arg), so changing it needs a rebuild.
-- `components/expense-tracker.tsx` owns all state. A result is tagged with the `accountId` it was fetched for, so data from a previous account is never shown; a `version` counter re-fetches after add/delete.
+- `components/expense-tracker.tsx` owns all state. A result is tagged with the `accountId` it was fetched for, so data from a previous account is never shown; a `version` counter re-fetches after add/edit/delete. Editing reuses `ExpenseForm`: the row's pencil sets `editing`, the form remounts (key) prefilled and sends PUT; switching account or deleting that expense leaves edit mode.
 
 ## Backend architecture
 
@@ -103,7 +103,7 @@ Tests must not touch the main DB (see `tests/conftest.py` above). On SQLite, `PR
 
 ### Frontend
 
-Single page: account switcher, expenses table (date, vendor, amount, note), add-expense form, delete button per row. List refreshes without page reload after switching account, adding and deleting. Must show loading, empty and API-error states. In-UI editing is an optional bonus.
+Single page: account switcher, expenses table (date, vendor, amount, note), add-expense form, delete button per row. List refreshes without page reload after switching account, adding and deleting. Must show loading, empty and API-error states. In-UI editing (optional bonus) is implemented.
 
 ### Containerization (must work first try on a clean machine with only Docker)
 
