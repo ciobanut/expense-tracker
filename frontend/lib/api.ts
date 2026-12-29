@@ -67,7 +67,9 @@ export const api = {
     request<Expense[]>("/expenses", accountId, { signal }),
   createExpense: (accountId: number, input: ExpenseInput) =>
     request<Expense>("/expenses", accountId, { method: "POST", body: JSON.stringify(input) }),
-  deleteExpense: (accountId: number, id: number) =>
+  updateExpense: (accountId: number, id: number, input: ExpenseInput) =>
+    request<Expense>(`/expenses/${id}`, accountId, { method: "PUT", body: JSON.stringify(input) }),
+  deleteExpense:(accountId: number, id: number) =>
     request<void>(`/expenses/${id}`, accountId, { method: "DELETE" }),
 };
 
