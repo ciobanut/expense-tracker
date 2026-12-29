@@ -149,7 +149,8 @@ export function ExpenseTracker() {
                       current.data.map((expense) => (
                         <TableRow key={expense.id}>
                           <TableCell className="tabular-nums">{expense.date}</TableCell>
-                          <TableCell className="font-medium">{expense.vendor}</TableCell>
+                          {/* Wrap long vendor names so Amount and Delete stay in view. */}
+                          <TableCell className="font-medium whitespace-normal wrap-anywhere">{expense.vendor}</TableCell>
                           <TableCell className="text-right tabular-nums">
                             {formatUsd(expense.amount)}
                           </TableCell>
