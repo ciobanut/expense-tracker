@@ -6,14 +6,23 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ApiError, api, errorMessage } from "@/lib/api";
+import { ApiError, type Expense, api, errorMessage } from "@/lib/api";
 
 const EMPTY = { date: "", vendor: "", amount: "", note: "" };
 
-type Props = { accountId: number; onCreated: () => void };
+type Props = {
+  accountId: number;
+  expense?: Expense; // edit mode when set; the parent remounts the form (key) to switch modes
+  onSaved: () => void;
+  onCancel?: () => void;
+};
 
-export function ExpenseForm({ accountId, onCreated }: Props) {
-  const [values, setValues] = useState(EMPTY);
+export function ExpenseForm({ accountId, expense, onSaved, onCancel }: Props) {
+  const [values, setValues] = useState(
+    expense
+      ? { date: expense.date, vendor: expense.vendor, amount: expense.amount, note: expense.note ?? "" }
+      : EMPTY,
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -32,18 +41,26 @@ export function ExpenseForm({ accountId, onCreated }: Props) {
     setSubmitting(true);
     setFieldErrors({});
     try {
-      await api.createExpense(accountId, {
+      const input = {
         date: values.date,
         vendor: values.vendor,
         amount: values.amount,
         note: values.note.trim() || null,
-      });
-      setValues(EMPTY);
-      toast.success("Expense added");
-      onCreated();
+      };
+      if (expense) {
+        await api.updateExpense(accountId, expense.id, input);
+        toast.success("Expense updated");
+      } else {
+        await api.createExpense(accountId, input);
+        setValues(EMPTY);
+        toast.success("Expense added");
+      }
+      onSaved();
     } catch (error) {
       if (error instanceof ApiError) setFieldErrors(error.fieldErrors);
       toast.error(errorMessage(error));
+      // Deleted meanwhile (e.g. in another tab): leave edit mode and refresh the list.
+      if (expense && error instanceof ApiError && error.status === 404) onSaved();
     } finally {
       setSubmitting(false);
     }
@@ -78,9 +95,16 @@ export function ExpenseForm({ accountId, onCreated }: Props) {
         <Input maxLength={500} {...field("note")} />
         {errorFor("note")}
       </div>
-      <Button type="submit" disabled={submitting} className="lg:mt-6">
-        {submitting ? "Adding…" : "Add expense"}
-      </Button>
+      <div className="flex gap-2 lg:mt-6">
+        <Button type="submit" disabled={submitting}>
+          {expense ? (submitting ? "Saving…" : "Save changes") : submitting ? "Adding…" : "Add expense"}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Trash2Icon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import { DeleteExpenseDialog } from "@/components/delete-expense-dialog";
 import { ExpenseForm } from "@/components/expense-form";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,6 +24,8 @@ export function ExpenseTracker() {
   const [expensesResult, setExpensesResult] = useState<ExpensesResult | null>(null);
   const [toDelete, setToDelete] = useState<Expense | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [editing, setEditing] = useState<Expense | null>(null);
+  const formCardRef = useRef<HTMLDivElement>(null);
 
   const accounts = accountsResult.data;
   const accountId = selectedId ?? accounts?.[0]?.id ?? null;
@@ -81,7 +83,11 @@ export function ExpenseTracker() {
           <Select
             items={accounts.map((a) => ({ value: a.id, label: a.name }))}
             value={accountId}
-            onValueChange={(value) => value !== null && setSelectedId(value)}
+            onValueChange={(value) => {
+              if (value === null) return;
+              setSelectedId(value);
+              setEditing(null); // never edit one account's expense while viewing another
+            }}
           >
             <SelectTrigger aria-label="Account" className="w-60">
               <SelectValue />
@@ -103,13 +109,22 @@ export function ExpenseTracker() {
 
       {accountId !== null && (
         <>
-          <Card>
+          <Card ref={formCardRef} className="scroll-mt-4">
             <CardHeader>
-              <CardTitle>Add expense</CardTitle>
+              <CardTitle>{editing ? "Edit expense" : "Add expense"}</CardTitle>
             </CardHeader>
             <CardContent>
-              {/* key resets the form when switching accounts */}
-              <ExpenseForm key={accountId} accountId={accountId} onCreated={() => setVersion((v) => v + 1)} />
+              {/* key resets the form when switching accounts or between add/edit */}
+              <ExpenseForm
+                key={`${accountId}-${editing?.id ?? "new"}`}
+                accountId={accountId}
+                expense={editing ?? undefined}
+                onSaved={() => {
+                  setEditing(null);
+                  setVersion((v) => v + 1);
+                }}
+                onCancel={editing ? () => setEditing(null) : undefined}
+              />
             </CardContent>
           </Card>
 
@@ -131,7 +146,7 @@ export function ExpenseTracker() {
                       <TableHead>Vendor</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Note</TableHead>
-                      <TableHead className="w-12">
+                      <TableHead className="w-20">
                         <span className="sr-only">Actions</span>
                       </TableHead>
                     </TableRow>
@@ -157,7 +172,21 @@ export function ExpenseTracker() {
                           <TableCell className="max-w-64 truncate text-muted-foreground">
                             {expense.note ?? "—"}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Edit ${expense.vendor} expense from ${expense.date}`}
+                              aria-pressed={editing?.id === expense.id}
+                              onClick={() => {
+                                setEditing(expense);
+                                formCardRef.current?.scrollIntoView({ behavior: "smooth" });
+                                // Focus after the remounted form renders.
+                                setTimeout(() => document.getElementById("vendor")?.focus());
+                              }}
+                            >
+                              <PencilIcon />
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -184,7 +213,10 @@ export function ExpenseTracker() {
             expense={toDelete}
             open={confirmOpen}
             onOpenChange={setConfirmOpen}
-            onDeleted={() => setVersion((v) => v + 1)}
+            onDeleted={() => {
+              if (editing?.id === toDelete?.id) setEditing(null);
+              setVersion((v) => v + 1);
+            }}
           />
         </>
       )}
