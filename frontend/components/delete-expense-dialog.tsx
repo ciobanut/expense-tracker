@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatUsd } from "@/lib/utils";
-import { type Expense, api, errorMessage } from "@/lib/api";
+import { ApiError, type Expense, api, errorMessage } from "@/lib/api";
 
 type Props = {
   accountId: number;
@@ -36,6 +36,8 @@ export function DeleteExpenseDialog({ accountId, expense, open, onOpenChange, on
       onDeleted();
     } catch (error) {
       toast.error(errorMessage(error));
+      // Already gone (e.g. deleted in another tab): refresh so the stale row disappears.
+      if (error instanceof ApiError && error.status === 404) onDeleted();
     } finally {
       setDeleting(false);
       onOpenChange(false);
